@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<!-- QuickCheck join / guest check-in — STATIC PAGES.
+     These are served from GitHub Pages, not from Supabase. Supabase Edge
+     Functions rewrite any text/html response to text/plain on the default
+     *.supabase.co domain (an anti-phishing measure; serving HTML needs a
+     custom domain, which needs the Pro plan). The browser then shows the
+     source instead of the page, which is exactly what happened when Sovin
+     scanned a club QR.
+     Nothing here is secret: the only key below is the PUBLISHABLE key, which
+     is RLS-guarded and already ships inside the app.
+     Generated from supabase/functions/{join,guest-checkin}/index.ts — the org
+     and event ids, which those functions injected server-side, are read from
+     the query string here instead. -->
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+<title>Guest Check-In · QuickCheck</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:#f5f5f7; padding:24px;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif; }
+  .card { width:100%; max-width:400px; background:#fff; border-radius:22px; padding:30px 24px;
+    box-shadow:0 10px 40px rgba(0,0,0,0.10); }
+  .brand { display:flex; align-items:center; gap:10px; margin-bottom:18px; }
+  .brand .dot { width:34px; height:34px; border-radius:9px;
+    background:linear-gradient(135deg,#4A7AE8,#9333EA); display:flex; align-items:center; justify-content:center; }
+  .brand .dot svg { width:20px; height:20px; }
+  .brand span { font-weight:700; font-size:17px; color:#0f0f14; letter-spacing:-0.01em; }
+  h1 { font-size:24px; margin:0 0 4px; color:#0f0f14; letter-spacing:-0.02em; }
+  p.sub { margin:0 0 22px; color:rgba(15,15,20,0.55); font-size:14px; }
+  label { display:block; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em;
+    color:rgba(15,15,20,0.55); margin:16px 0 7px; }
+  input { width:100%; padding:14px; font-size:16px; border-radius:12px; border:1px solid rgba(0,0,0,0.10);
+    background:#ececf1; color:#0f0f14; outline:none; }
+  input:focus { border-color:#4A7AE8; background:#fff; }
+  button { width:100%; margin-top:24px; padding:15px; font-size:16px; font-weight:600; color:#fff;
+    background:#4A7AE8; border:none; border-radius:14px; cursor:pointer; }
+  button:disabled { opacity:0.5; }
+  .msg { margin-top:14px; font-size:14px; text-align:center; min-height:18px; }
+  .msg.error { color:#D14343; }
+  .applink { display:block; text-align:center; margin-top:20px; font-size:13px; color:#4A7AE8; text-decoration:none; }
+  .done { text-align:center; padding:20px 0; }
+  .done .check { width:64px; height:64px; border-radius:50%; background:#1F9E55; margin:0 auto 16px;
+    display:flex; align-items:center; justify-content:center; }
+  .done .check svg { width:34px; height:34px; }
+  @media (prefers-color-scheme: dark) {
+    body { background:#000; }
+    .card { background:#1c1c1e; box-shadow:none; }
+    .brand span, h1 { color:#f2f2f7; }
+    p.sub, label { color:rgba(235,235,245,0.55); }
+    input { background:#2c2c2e; color:#f2f2f7; border-color:rgba(255,255,255,0.12); }
+    input:focus { background:#1c1c1e; }
+  }
+</style></head>
+<body>
+  <div class="card" id="card">
+    <div class="brand">
+      <span class="dot"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span>QuickCheck</span>
+    </div>
+    <h1>Guest check-in</h1>
+    <p class="sub">No account needed — just enter your info.</p>
+    <form id="form">
+      <label for="name">Name</label>
+      <input id="name" name="name" type="text" placeholder="Full name" autocomplete="name" required/>
+      <label for="contact">Email or phone</label>
+      <input id="contact" name="contact" type="text" placeholder="you@example.com" autocomplete="email"/>
+      <button id="btn" type="submit">Check in</button>
+      <div id="msg" class="msg"></div>
+    </form>
+    <a class="applink" href="quickcheck://guest-checkin?org=215b09c4-6a1d-4da1-905f-9fa23c687ae1&event=783ac9b2-3442-4d8b-a318-f9c70a252f8a">Have the app? Open in QuickCheck</a>
+  </div>
+<script>
+(function(){
+  var QS=new URLSearchParams(location.search);
+  var ORG=QS.get('org')||'', EVENT=QS.get('event')||'';
+  if(!ORG||!EVENT){document.getElementById('card').innerHTML='<h1>Link incomplete</h1><p class="sub">This QR code is missing information. Ask an officer to show it again.</p>';return;}
+
+  var URL="https://tghjtsnhkawjoeatocur.supabase.co", KEY="sb_publishable_P6czeC34Ut49BixMrS41AQ_Ep8RsTi9";
+  var form=document.getElementById('form'), msg=document.getElementById('msg'),
+      btn=document.getElementById('btn'), card=document.getElementById('card');
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var name=document.getElementById('name').value.trim();
+    var contact=document.getElementById('contact').value.trim();
+    if(!name) return;
+    btn.disabled=true; btn.textContent='Checking in…'; msg.textContent=''; msg.className='msg';
+    fetch(URL+'/rest/v1/rpc/guest_self_checkin',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY},
+      body:JSON.stringify({p_org:ORG,p_event:EVENT,p_name:name,p_contact:contact||null})
+    }).then(function(r){ if(!r.ok) return r.text().then(function(t){throw new Error(t||('HTTP '+r.status));}); return r.json(); })
+      .then(function(){
+        card.innerHTML='<div class="done"><div class="check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
+          +'<h1>You\'re checked in</h1><p class="sub">Thanks for coming!</p></div>';
+      })
+      .catch(function(err){
+        btn.disabled=false; btn.textContent='Check in';
+        msg.className='msg error'; msg.textContent="Couldn't check in — please ask an organizer.";
+        console.error(err);
+      });
+  });
+})();
+</script>
+</body></html>
